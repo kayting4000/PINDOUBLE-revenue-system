@@ -1,0 +1,12 @@
+node_modules/
+**/node_modules/
+frontend/dist/
+backend/*.log
+frontend/*.log
+*.log
+database/*.db
+.env
+.env.*
+check.js
+check2.js
+check3.js

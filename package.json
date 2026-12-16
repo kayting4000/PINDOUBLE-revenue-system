@@ -1,0 +1,17 @@
+{
+  "name": "pindouble-revenue-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PINDOUBLE Revenue System — E-Commerce ERP powered by a Star / Snowflake Schema data warehouse",
+  "scripts": {
+    "dev": "concurrently \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "cd backend && node server.js",
+    "dev:frontend": "cd frontend && npm run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
