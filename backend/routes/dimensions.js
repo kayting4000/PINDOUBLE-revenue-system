@@ -1,13 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const asyncHandler = require('../async-handler');
 
 const PRODUCT_COLUMNS = ['product_key','sku','product_name','brand','unit_cost','selling_price','category_key','category_name','department'];
 const CATEGORY_COLUMNS = ['category_key','category_name','department'];
 const CUSTOMER_COLUMNS = ['customer_key','customer_code','full_name','email','segment','city','region','country'];
 const CHANNEL_COLUMNS = ['channel_key','channel_name','platform','payment_method'];
 
-router.get('/', async (_req, res) => {
+router.get('/', asyncHandler(async (_req, res) => {
   const products = await db.all(`
     SELECT
       dp.product_key,
@@ -27,6 +28,6 @@ router.get('/', async (_req, res) => {
   const channels = await db.all('SELECT * FROM Dim_Channel ORDER BY channel_key', [], CHANNEL_COLUMNS);
 
   res.json({ products, categories, customers, channels });
-});
+}));
 
 module.exports = router;

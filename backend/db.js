@@ -6,9 +6,12 @@ const path = require('path');
 // NOTE: better-sqlite3 has no prebuilt binary for Node 26 on this machine and
 // there is no C++ toolchain to build it from source, so we use sql.js
 // (pure-JS SQLite via WASM) which installs and runs immediately on Node 26.
-const dbPath = path.join(__dirname, '..', 'database', 'erp_revenue.db');
+const dbPath = process.env.PINDOUBLE_DB_PATH
+  ? path.resolve(process.env.PINDOUBLE_DB_PATH)
+  : path.join(__dirname, '..', 'database', 'erp_revenue.db');
 const schemaPath = path.join(__dirname, '..', 'database', 'schema.sql');
 const seedPath = path.join(__dirname, '..', 'database', 'seed.sql');
+const authMigrationPath = path.join(__dirname, 'migrations', '001_auth_audit.sql');
 
 let dbPromise = null;
 
@@ -30,15 +33,12 @@ async function initDatabase() {
   if (!existed) {
     db.exec(fs.readFileSync(schemaPath, 'utf8'));
     db.exec(fs.readFileSync(seedPath, 'utf8'));
-    try {
-      fs.writeFileSync(dbPath, db.export());
-    } catch (e) {
-      console.warn('[ERP DB] Could not persist seed to disk:', e.message);
-    }
     console.log(`[ERP DB] Initialized ${dbPath} (schema + seed)`);
   } else {
     console.log(`[ERP DB] Loaded existing database ${dbPath}`);
   }
+  db.exec(fs.readFileSync(authMigrationPath, 'utf8'));
+  fs.writeFileSync(dbPath, db.export());
   return db;
 }
 

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const asyncHandler = require('../async-handler');
 
 const TABLES = ['Dim_Category', 'Dim_Product', 'Dim_Date', 'Dim_Customer', 'Dim_Channel', 'Fact_Revenue'];
 
@@ -65,7 +66,7 @@ LIMIT 10;`
   },
 ];
 
-router.get('/', async (_req, res) => {
+router.get('/', asyncHandler(async (_req, res) => {
   const schemas = {};
   const counts = {};
   for (const table of TABLES) {
@@ -85,6 +86,6 @@ router.get('/', async (_req, res) => {
     row_counts: counts,
     sample_queries: SAMPLE_QUERIES,
   });
-});
+}));
 
 module.exports = router;

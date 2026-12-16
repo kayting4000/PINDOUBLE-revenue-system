@@ -200,8 +200,22 @@ body {
   }
 
   #root > div > aside > div:first-child > div > div:last-child,
-  #root > div > aside > div:last-child {
+  #root > div > aside .sidebar-warehouse,
+  #root > div > aside .sidebar-user {
     display: none;
+  }
+
+  #root > div > aside > div:last-child {
+    padding: 0.5rem;
+  }
+
+  #root > div > aside .sidebar-account {
+    justify-content: center;
+    margin-top: 0;
+  }
+
+  #root > div > aside .sidebar-account button {
+    padding: 0.625rem;
   }
 
   #root > div > aside nav {

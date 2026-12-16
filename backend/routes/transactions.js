@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { recordAudit } = require('./auth');
+const asyncHandler = require('../async-handler');
 
 const TX_COLUMNS = ['revenue_id','order_id','full_date','day_of_week','customer_key','customer_code','customer','segment','product_key','sku','product_name','brand','category_key','category_name','department','channel_key','channel_name','platform','payment_method','quantity','unit_price','discount_amount','tax_amount','net_revenue','gross_revenue'];
 
@@ -39,7 +41,7 @@ const txSql = `
   JOIN Dim_Channel dch ON fr.channel_key = dch.channel_key
 `;
 
-router.get('/', async (req, res) => {
+router.get('/', asyncHandler(async (req, res) => {
   const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
   const limit = Math.max(parseInt(req.query.limit, 10) || 20, 1);
   const offset = (page - 1) * limit;
@@ -92,9 +94,9 @@ router.get('/', async (req, res) => {
       totalPages: Math.ceil(total / limit),
     },
   });
-});
+}));
 
-router.post('/', async (req, res) => {
+router.post('/', asyncHandler(async (req, res) => {
   const {
     order_id,
     transaction_date,
@@ -157,13 +159,21 @@ router.post('/', async (req, res) => {
   await db.run(`INSERT INTO Fact_Revenue
     (order_id, date_key, customer_key, product_key, channel_key, quantity, unit_price, discount_amount, tax_amount, net_revenue, gross_revenue)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [order_id, dateKey, customer_key, product_key, channel_key, qty, unit_price, discount, tax_amount, net_revenue, gross_revenue]);
-  await db.persist();
-
   const idRow = await db.get('SELECT last_insert_rowid() AS lastInsertRowid', [], ['lastInsertRowid']);
   const revenue_id = idRow ? idRow.lastInsertRowid : null;
+  await recordAudit({
+    userId: req.user.user_id,
+    email: req.user.email,
+    action: 'transaction.created',
+    entityType: 'transaction',
+    entityId: order_id,
+    details: { gross_revenue, net_revenue, quantity: qty },
+    ip: req.ip,
+  });
+
   const newRecord = revenue_id ? await db.get(`${txSql} WHERE fr.revenue_id = ?`, [revenue_id], TX_COLUMNS) : null;
 
   res.status(201).json(newRecord || {});
-});
+}));
 
 module.exports = router;

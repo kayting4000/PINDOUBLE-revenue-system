@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const asyncHandler = require('../async-handler');
 
 function buildWhere(req) {
   const { startDate, endDate, categoryKey, channelKey, segment } = req.query;
@@ -29,7 +30,7 @@ const DATE_COLUMNS = ['date_key','full_date','day_of_week','month','month_name',
 const CAT_COLUMNS = ['category_key','category_name','department','revenue','netRevenue','units','orders'];
 const CHAN_COLUMNS = ['channel_key','channel_name','platform','payment_method','revenue','netRevenue','units','orders'];
 
-router.get('/kpis', async (req, res) => {
+router.get('/kpis', asyncHandler(async (req, res) => {
   const { where, params } = buildWhere(req);
   const row = await db.get(`
     SELECT COALESCE(SUM(fr.gross_revenue),0) AS grossRevenue,
@@ -41,9 +42,9 @@ router.get('/kpis', async (req, res) => {
            COALESCE(CASE WHEN COUNT(DISTINCT fr.order_id)>0 THEN SUM(fr.gross_revenue)/COUNT(DISTINCT fr.order_id) END,0) AS averageOrderValue
     ${fullJoin} ${where}`, params, KPI_COLUMNS);
   res.json(row || {});
-});
+}));
 
-router.get('/by-date', async (req, res) => {
+router.get('/by-date', asyncHandler(async (req, res) => {
   const { where, params } = buildWhere(req);
   const rows = await db.all(`
     SELECT dd.date_key, dd.full_date, dd.day_of_week, dd.month, dd.month_name, dd.quarter, dd.year, dd.is_weekend,
@@ -55,9 +56,9 @@ router.get('/by-date', async (req, res) => {
     GROUP BY dd.date_key, dd.full_date, dd.day_of_week, dd.month, dd.month_name, dd.quarter, dd.year, dd.is_weekend
     ORDER BY dd.date_key ASC`, params, DATE_COLUMNS);
   res.json(rows);
-});
+}));
 
-router.get('/by-category', async (req, res) => {
+router.get('/by-category', asyncHandler(async (req, res) => {
   const { where, params } = buildWhere(req);
   // Demonstrates the Snowflake multi-hop join: Fact_Revenue -> Dim_Product -> Dim_Category
   const rows = await db.all(`
@@ -70,9 +71,9 @@ router.get('/by-category', async (req, res) => {
     GROUP BY dcat.category_key, dcat.category_name, dcat.department
     ORDER BY revenue DESC`, params, CAT_COLUMNS);
   res.json(rows);
-});
+}));
 
-router.get('/by-channel', async (req, res) => {
+router.get('/by-channel', asyncHandler(async (req, res) => {
   const { where, params } = buildWhere(req);
   const rows = await db.all(`
     SELECT dch.channel_key, dch.channel_name, dch.platform, dch.payment_method,
@@ -84,6 +85,6 @@ router.get('/by-channel', async (req, res) => {
     GROUP BY dch.channel_key, dch.channel_name, dch.platform, dch.payment_method
     ORDER BY revenue DESC`, params, CHAN_COLUMNS);
   res.json(rows);
-});
+}));
 
 module.exports = router;
